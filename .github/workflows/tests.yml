@@ -1,0 +1,25 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Requirement tests and traceability report
+        run: pytest --vv-report=docs/verification_report.md
+      - name: MIT-BIH database (REQ-10)
+        run: python tools/evaluate_mitbih.py --output docs/mitbih_results.md
+      - name: Mutation check
+        run: python tools/mutation_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-report
+          path: docs/*.md
